@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor Driver
+    participant UI as ConsoleMenu
+    participant GS as GarageService
+    participant TS as TripSimulator
+    participant C as car : ElectricCar
+    participant EN as Engine
+    participant ST as EnergyStorage
+    participant D as ConsoleDashboard
+
+    Driver->>UI: "4) Take a trip" CAR-004, 300 km, ECO, 90
+    UI->>GS: takeTrip(id, 300, EcoMode, 90)
+    GS->>TS: simulate(car, 300, EcoMode, 90)
+    TS->>C: setDrivingMode(EcoMode)
+    TS->>C: start()
+    C->>EN: start()
+    EN-->>C: "...silent hum"
+    C-)D: onEvent(ENGINE_STARTED)
+    loop until speed = 90 km/h
+        TS->>C: accelerate(delta)
+        Note right of C: step = mode.adjustAcceleration(min(delta, maxStep))<br/>speed = min(speed + step, maxSpeed)
+    end
+    loop every 10 km segment
+        TS->>C: drive(10)
+        C->>ST: consume(energyNeededFor(10))
+        C-)D: onEvent(DISTANCE_DRIVEN)
+        opt level < 15 %
+            C-)D: onEvent(LOW_ENERGY)
+        end
+    end
+    TS->>C: brake(speed) and stop()
+    TS-->>GS: TripReport
+    GS-->>UI: TripReport
+    UI-->>Driver: "300 / 300 km COMPLETED | used 38.4 kWh"

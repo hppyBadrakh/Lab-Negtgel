@@ -1,0 +1,9 @@
+C4Context
+    title System Context - Car Simulator
+    Person(driver, "Driver / Student", "Creates cars, drives them, takes trips")
+    Person(lecturer, "Lecturer", "Watches the demo, reviews design")
+    System(sim, "Car Simulator", "Java 21 console app: simulates cars, engines, energy, driving modes")
+    System_Ext(term, "Terminal / OS", "Shows console output, reads keyboard input")
+    Rel(driver, sim, "Types commands in", "stdin")
+    Rel(lecturer, sim, "Runs --demo of", "CLI")
+    Rel(sim, term, "Prints dashboard events to", "stdout")

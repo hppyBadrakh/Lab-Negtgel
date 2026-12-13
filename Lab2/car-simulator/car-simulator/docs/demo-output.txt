@@ -1,0 +1,84 @@
+
+==============================================================================
+  CAR SIMULATOR - OOP & design patterns demo
+==============================================================================
+
+--- 1. Builder + Factory Method: create a garage of 5 different cars ---------
+  built CAR-001 Toyota Corolla             -> runtime class Sedan
+  built CAR-002 Toyota GR Supra            -> runtime class SportsCar
+  built CAR-003 Toyota Land Cruiser Prado  -> runtime class Suv
+  built CAR-004 Hyundai Ioniq 5            -> runtime class ElectricCar
+  built CAR-005 Toyota Hilux               -> runtime class PickupTruck
+
+--- 2. Polymorphism: one loop, List<Car>, each object answers differently ----
+  [CAR-001] Sedan      2022 Toyota Corolla | Petrol engine 150 hp | max 200 km/h | 50.0/50 L (100%) | range ~714 km
+  [CAR-002] SportsCar  2024 Toyota GR Supra | Petrol engine 400 hp | max 300 km/h | 60.0/60 L (100%) | range ~500 km | roof closed
+  [CAR-003] SUV        2021 Toyota Land Cruiser Prado | Diesel engine 200 hp | max 180 km/h | 70.0/70 L (100%) | range ~707 km | AWD
+  [CAR-004] Electric   2023 Hyundai Ioniq 5 | Electric motor 280 hp | max 220 km/h | 75.0/75 kWh (100%) | range ~469 km
+  [CAR-005] Pickup     2020 Toyota Hilux | Diesel engine 180 hp | max 160 km/h | 80.0/80 L (100%) | range ~800 km | cargo 0/1000 kg
+
+--- 3. Encapsulation: the car protects its own rules -------------------------
+  > corolla.accelerate(50) while engine is OFF ...
+  x Rejected: CAR-001 Toyota Corolla: engine is not running - start it first.
+  > corolla.start()
+    *  [dashboard CAR-001 Toyota Corolla] Petrol engine started: Vroom!
+  > accelerate(25) x 10  (Sedan max is 200 km/h)
+  = speed is 200 km/h - clamped, never above max speed
+       [dashboard CAR-001 Toyota Corolla] 200 -> 0 km/h (NORMAL)
+    *  [dashboard CAR-001 Toyota Corolla] Engine stopped
+
+--- 4. Polymorphism via Engine interface: start() sounds different -----------
+  CAR-001 Toyota Corolla             -> Vroom!
+  CAR-002 Toyota GR Supra            -> Vroom!
+  CAR-003 Toyota Land Cruiser Prado  -> Brrr-rum-rum (diesel clatter)
+  CAR-004 Hyundai Ioniq 5            -> ...silent hum
+  CAR-005 Toyota Hilux               -> Brrr-rum-rum (diesel clatter)
+
+--- 5. Strategy pattern: the same Supra in ECO / NORMAL / SPORT mode ---------
+  ECO    one accelerate(40) ->  24 km/h | 100 km would need 9.6 L
+  NORMAL one accelerate(40) ->  40 km/h | 100 km would need 12.0 L
+  SPORT  one accelerate(40) ->  56 km/h | 100 km would need 15.6 L
+
+--- 6. Interface Segregation: only some cars are Convertible / CargoCarrier --
+  CAR-001 Toyota Corolla             extra capabilities: -
+  CAR-002 Toyota GR Supra            extra capabilities: Convertible 
+  CAR-003 Toyota Land Cruiser Prado  extra capabilities: -
+  CAR-004 Hyundai Ioniq 5            extra capabilities: -
+  CAR-005 Toyota Hilux               extra capabilities: CargoCarrier
+  > supra.openRoof() -> roof open = true
+       [dashboard CAR-005 Toyota Hilux] Loaded 600 kg (total 600 kg)
+  > hilux.load(700) ...
+  x Rejected: Cannot load 700 kg - only 400 kg of payload left.
+
+--- 7. Observer pattern: trips publish events to Dashboard + EventLog --------
+       [dashboard CAR-004 Hyundai Ioniq 5] Driving mode -> NORMAL
+    *  [dashboard CAR-004 Hyundai Ioniq 5] Electric motor started: ...silent hum
+    *  [dashboard CAR-004 Hyundai Ioniq 5] Engine stopped
+  REPORT CAR-004 Hyundai Ioniq 5 | NORMAL @ 100 km/h | 300.0 / 300.0 km COMPLETED | used 48.00 kWh | left 36%
+       [dashboard CAR-004 Hyundai Ioniq 5] Driving mode -> ECO
+    *  [dashboard CAR-004 Hyundai Ioniq 5] Electric motor started: ...silent hum
+    !! [dashboard CAR-004 Hyundai Ioniq 5] LOW ENERGY: 14% left, about 81 km range
+    *  [dashboard CAR-004 Hyundai Ioniq 5] Engine stopped
+  REPORT CAR-004 Hyundai Ioniq 5 | ECO @ 90 km/h | 200.0 / 200.0 km COMPLETED | used 25.60 kWh | left 2%
+    +  [dashboard CAR-004 Hyundai Ioniq 5] Charged: +73.6 kWh -> 75.0/75 kWh (100%)
+       [dashboard CAR-005 Toyota Hilux] Driving mode -> NORMAL
+    *  [dashboard CAR-005 Toyota Hilux] Diesel engine started: Brrr-rum-rum (diesel clatter)
+    *  [dashboard CAR-005 Toyota Hilux] Engine stopped
+  REPORT CAR-005 Toyota Hilux | NORMAL @ 90 km/h | 250.0 / 250.0 km COMPLETED | used 32.50 L | left 59%  (600 kg cargo raises consumption)
+       [dashboard CAR-003 Toyota Land Cruiser Prado] Driving mode -> SPORT
+    *  [dashboard CAR-003 Toyota Land Cruiser Prado] Diesel engine started: Brrr-rum-rum (diesel clatter)
+    *  [dashboard CAR-003 Toyota Land Cruiser Prado] Engine stopped
+  REPORT CAR-003 Toyota Land Cruiser Prado | SPORT @ 140 km/h | 150.0 / 150.0 km COMPLETED | used 19.31 L | left 72%
+  EventLog recorded 131 events (90 x DISTANCE_DRIVEN, 1 x LOW_ENERGY)
+
+--- 8. Final state of the garage ---------------------------------------------
+  CAR-001 Toyota Corolla             odometer    0.0 km | 50.0/50 L (100%)
+  CAR-002 Toyota GR Supra            odometer    0.0 km | 60.0/60 L (100%)
+  CAR-003 Toyota Land Cruiser Prado  odometer  150.0 km | 50.7/70 L (72%)
+  CAR-004 Hyundai Ioniq 5            odometer  500.0 km | 75.0/75 kWh (100%)
+  CAR-005 Toyota Hilux               odometer  250.0 km | 47.5/80 L (59%)
+  Fleet total: 900.0 km
+
+==============================================================================
+  Demo finished
+==============================================================================

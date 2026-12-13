@@ -1,0 +1,10 @@
+Program architecture and design:
+
+Mashin(car) code zagvarchlah
+Inheritance, abstraction etc heregleh.
+Onoliin tuvshind sursan zuilsee ashiglana (lecture 1-2)
+
+1. Architecture turul sudalj oilgono
+2. Zagvar(Design) oilgono. Design patterns etc sudalna 
+IMPORTANT: Iltgel tavina
+3. Gert mashin codelj zagvarchlana taniltsuulna Zuraglana

@@ -1,0 +1,36 @@
+flowchart TB
+    subgraph P["Presentation layer"]
+        M["Main (composition root)"]
+        CM["ConsoleMenu"]
+        DS["DemoScenario"]
+    end
+    subgraph A["Application layer"]
+        GS["GarageService"]
+        TS["TripSimulator"]
+        CR["&lt;&lt;interface&gt;&gt; CarRepository"]
+    end
+    subgraph D["Domain layer"]
+        V["vehicle: Car, Sedan, SportsCar, Suv, ElectricCar, PickupTruck, CarBuilder, CarType"]
+        E["engine + energy: Engine, PetrolEngine, DieselEngine, ElectricMotor, FuelTank, Battery"]
+        MO["mode: DrivingMode (Eco / Normal / Sport)"]
+        EV["event: CarEvent, CarEventListener"]
+    end
+    subgraph I["Infrastructure layer"]
+        IR["InMemoryCarRepository"]
+        CD["ConsoleDashboard"]
+        EL["EventLog"]
+    end
+    CM -->|calls| GS
+    DS -->|calls| GS
+    GS -->|uses| TS
+    GS -->|stores cars via| CR
+    GS -->|creates cars with| V
+    TS -->|drives| V
+    V --> E
+    V --> MO
+    V -->|publishes| EV
+    IR -.->|implements| CR
+    CD -.->|implements| EV
+    EL -.->|implements| EV
+    M -.->|wires| IR
+    M -.->|wires| CD

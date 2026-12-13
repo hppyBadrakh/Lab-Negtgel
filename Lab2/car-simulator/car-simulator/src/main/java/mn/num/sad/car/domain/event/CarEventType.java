@@ -1,0 +1,5 @@
+package mn.num.sad.car.domain.event;
+
+public enum CarEventType {
+    ENGINE_STARTED, ENGINE_STOPPED, SPEED_CHANGED, MODE_CHANGED, DISTANCE_DRIVEN, LOW_ENERGY, REFILLED, CARGO_CHANGED
+}

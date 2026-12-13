@@ -1,0 +1,48 @@
+%% Flowchart rendering of 04-c4-containers.mmd (C4 colour conventions) for a clean image
+flowchart TB
+    student["👤 Student / Оюутан<br/><b>[Person]</b><br/>Registers for courses"]
+    staff["👤 Teacher & Registrar<br/><b>[Person]</b><br/>Grades, curricula"]
+
+    subgraph boundary["SiSi — System Boundary"]
+        web["🖥️ SiSi Web App<br/><b>[Container: React / TypeScript]</b><br/>Registration, schedule<br/>& grades UI"]
+        gw["🚪 API Gateway<br/><b>[Container: Spring Cloud Gateway]</b><br/>Routing, JWT validation,<br/>rate limiting"]
+        reg["📝 Registration Service<br/><b>[Container: Spring Boot / Java 21]</b><br/>Schedule selection,<br/>seat locking"]
+        curr["📚 Curriculum Service<br/><b>[Container: Spring Boot / Java 21]</b><br/>Programmes, prerequisites,<br/>credit limits"]
+        grade["💳 Grade & Billing Service<br/><b>[Container: Spring Boot / Java 21]</b><br/>Grades, GPA,<br/>tuition invoices"]
+        cache[("⚡ Session & Seat Cache<br/><b>[Cache: Redis 7]</b><br/>Sessions, seat counters")]
+        db[("🗄️ SiSi Database<br/><b>[Database: PostgreSQL 16]</b><br/>Students, sections,<br/>enrolments, grades")]
+        broker[["📨 Message Broker<br/><b>[Queue: RabbitMQ]</b><br/>EnrollmentCreated,<br/>GradePublished"]]
+        worker["🔔 Notification Worker<br/><b>[Container: Node.js]</b><br/>Event consumer,<br/>sends email/SMS"]
+    end
+
+    sso["🔐 NUM SSO<br/><b>[External System]</b>"]
+    bank["🏦 Bank Payment Gateway<br/><b>[External System]</b><br/>QPay / bank"]
+    notify["✉️ Email & SMS Gateway<br/><b>[External System]</b>"]
+
+    student -- "Uses [HTTPS]" --> web
+    staff -- "Uses [HTTPS]" --> web
+    web -- "API calls [JSON/HTTPS]" --> gw
+    gw -- "Validates tokens [OIDC]" --> sso
+    gw -- "Routes /enrollments [REST]" --> reg
+    gw -- "Routes /curricula [REST]" --> curr
+    gw -- "Routes /grades [REST]" --> grade
+    reg -- "Checks eligibility [REST]" --> curr
+    reg -- "Seat counters [RESP]" --> cache
+    reg -- "Reads/writes enrolments [JDBC]" --> db
+    curr -- "Reads curricula [JDBC]" --> db
+    grade -- "Grades & invoices [JDBC]" --> db
+    reg -. "Publishes EnrollmentCreated [AMQP]" .-> broker
+    broker -. "Consumes [AMQP]" .-> grade
+    broker -. "Consumes [AMQP]" .-> worker
+    grade -- "Creates invoices [REST/HTTPS]" --> bank
+    worker -- "Sends email/SMS [SMTP/HTTPS]" --> notify
+
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef db fill:#2f6aa3,stroke:#1f4a73,color:#fff
+    classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
+    class student,staff person
+    class web,gw,reg,curr,grade,worker container
+    class cache,db,broker db
+    class sso,bank,notify ext
+    style boundary fill:#eef5fc,stroke:#438dd5,stroke-dasharray:5 5

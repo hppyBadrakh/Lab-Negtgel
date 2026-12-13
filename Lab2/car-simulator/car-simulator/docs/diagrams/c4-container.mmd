@@ -1,0 +1,9 @@
+C4Container
+    title Container view - Car Simulator
+    Person(driver, "Driver", "Uses the menu")
+    System_Boundary(b, "Car Simulator") {
+        Container(app, "Console App", "Java 21, single JAR", "Layered: presentation, application, domain, infrastructure")
+        ContainerDb(mem, "In-memory store", "Java LinkedHashMap", "Holds registered cars (swappable via CarRepository)")
+    }
+    Rel(driver, app, "Enters commands", "stdin/stdout")
+    Rel(app, mem, "Saves / loads cars", "CarRepository interface")

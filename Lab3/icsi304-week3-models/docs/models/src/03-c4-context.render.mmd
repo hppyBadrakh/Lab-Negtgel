@@ -1,0 +1,28 @@
+%% Flowchart rendering of 03-c4-context.mmd (C4 colour conventions) for a clean image
+flowchart TB
+    student["👤 Student / Оюутан<br/><b>[Person]</b><br/>Selects courses and schedules,<br/>views grades, pays tuition"]
+    teacher["👤 Teacher / Багш<br/><b>[Person]</b><br/>Publishes syllabus,<br/>enters grades"]
+    registrar["👤 Registrar / Сургалтын алба<br/><b>[Person]</b><br/>Opens semesters,<br/>manages curricula"]
+
+    sisi["🎓 SiSi<br/><b>[Software System]</b><br/>Сургалтын удирдлагын<br/>мэдээллийн систем — curricula,<br/>registration, schedules,<br/>grades and tuition"]
+
+    sso["🔐 NUM SSO<br/><b>[External System]</b><br/>Authenticates students<br/>and staff"]
+    bank["🏦 Bank Payment Gateway<br/><b>[External System]</b><br/>QPay / bank transfer —<br/>collects tuition"]
+    notify["✉️ Email & SMS Gateway<br/><b>[External System]</b><br/>Delivers notifications"]
+    esis["🏛️ Ministry of Education<br/>Data System<br/><b>[External System]</b><br/>Receives official<br/>student records"]
+
+    student -- "Registers for courses, views grades<br/>[HTTPS]" --> sisi
+    teacher -- "Enters grades, views class lists<br/>[HTTPS]" --> sisi
+    registrar -- "Configures semesters & curricula<br/>[HTTPS]" --> sisi
+
+    sisi -- "Authenticates users via<br/>[OIDC / HTTPS]" --> sso
+    sisi -- "Creates invoices, receives callbacks<br/>[REST / HTTPS]" --> bank
+    sisi -- "Sends registration & grade notices<br/>[SMTP / HTTPS]" --> notify
+    sisi -- "Reports enrolment & graduation data<br/>[REST / HTTPS]" --> esis
+
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
+    class student,teacher,registrar person
+    class sisi system
+    class sso,bank,notify,esis ext

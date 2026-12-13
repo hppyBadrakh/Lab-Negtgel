@@ -1,0 +1,139 @@
+classDiagram
+    direction TB
+    class Drivable {
+        <<interface>>
+        +start() String
+        +stop() void
+        +accelerate(kmh int) void
+        +brake(kmh int) void
+        +drive(km double) void
+    }
+    class Convertible {
+        <<interface>>
+        +openRoof() void
+        +closeRoof() void
+        +isRoofOpen() boolean
+    }
+    class CargoCarrier {
+        <<interface>>
+        +load(kg double) void
+        +unload(kg double) void
+        +currentLoadKg() double
+    }
+    class Car {
+        <<abstract>>
+        -String id
+        -String brand
+        -String model
+        -int year
+        -int speedKmh
+        -double odometerKm
+        -Engine engine
+        -DrivingMode drivingMode
+        -List~CarEventListener~ listeners
+        +accelerate(kmh int) void
+        +drive(km double) void
+        +refill(amount double) double
+        +setDrivingMode(mode DrivingMode) void
+        +addListener(l CarEventListener) void
+        +describe() String
+        +maxSpeed()* int
+        #maxAccelerationStep()* int
+        +category()* String
+        #extraConsumptionFactor() double
+    }
+    class Sedan
+    class SportsCar {
+        -boolean roofOpen
+    }
+    class Suv {
+        -boolean allWheelDrive
+    }
+    class ElectricCar
+    class PickupTruck {
+        -double payloadCapacityKg
+        -double currentLoadKg
+    }
+    class Engine {
+        <<interface>>
+        +start() String
+        +stop() void
+        +isRunning() boolean
+        +consumptionPer100Km() double
+        +storage() EnergyStorage
+    }
+    class AbstractEngine {
+        <<abstract>>
+        -int powerHp
+        -boolean running
+        #startSound()* String
+    }
+    class PetrolEngine
+    class DieselEngine
+    class ElectricMotor
+    class EnergyStorage {
+        <<abstract>>
+        -double capacity
+        -double level
+        +consume(amount double) void
+        +refill(amount double) double
+        +unit()* String
+    }
+    class FuelTank {
+        -FuelType fuelType
+    }
+    class Battery
+    class DrivingMode {
+        <<interface>>
+        +adjustAcceleration(kmh int) int
+        +consumptionFactor() double
+    }
+    class EcoMode
+    class NormalMode
+    class SportMode
+    class CarEventListener {
+        <<interface>>
+        +onEvent(e CarEvent) void
+    }
+    class CarBuilder {
+        +brand(s String) CarBuilder
+        +model(s String) CarBuilder
+        +engine(e Engine) CarBuilder
+        +build() Car
+    }
+    class CarType {
+        <<enumeration>>
+        SEDAN
+        SPORTS
+        SUV
+        ELECTRIC
+        PICKUP
+    }
+
+    Drivable <|.. Car
+    Car <|-- Sedan
+    Car <|-- SportsCar
+    Car <|-- Suv
+    Car <|-- ElectricCar
+    Car <|-- PickupTruck
+    Convertible <|.. SportsCar
+    CargoCarrier <|.. PickupTruck
+
+    Car *-- "1" Engine : has
+    Car o-- "1" DrivingMode : uses
+    Car o-- "0..*" CarEventListener : notifies
+
+    Engine <|.. AbstractEngine
+    AbstractEngine <|-- PetrolEngine
+    AbstractEngine <|-- DieselEngine
+    AbstractEngine <|-- ElectricMotor
+    AbstractEngine *-- "1" EnergyStorage : owns
+    EnergyStorage <|-- FuelTank
+    EnergyStorage <|-- Battery
+
+    DrivingMode <|.. EcoMode
+    DrivingMode <|.. NormalMode
+    DrivingMode <|.. SportMode
+
+    CarBuilder ..> CarType : uses
+    CarType ..> Car : creates
