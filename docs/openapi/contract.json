@@ -1,0 +1,1087 @@
+{
+  "openapi" : "3.0.1",
+  "info" : {
+    "title" : "Smart Logistics & Parcel Freight - Shipment Management API",
+    "description" : "Core bounded context of the Smart Logistics platform: create shipments, add parcels, get itemised rate quotes, book carrier pickups (circuit-breaker protected), record hub scans and offer rate-limited public tracking. Errors use RFC 9457 Problem Details.",
+    "license" : {
+      "name" : "Course project - ICSI304, National University of Mongolia"
+    },
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "tags" : [ {
+    "name" : "Shipments",
+    "description" : "Shipment lifecycle (shipper & operations)"
+  }, {
+    "name" : "Quotes",
+    "description" : "Itemised rate quotes"
+  }, {
+    "name" : "Public Tracking",
+    "description" : "Anonymous, rate-limited tracking"
+  } ],
+  "paths" : {
+    "/api/v1/shipments" : {
+      "post" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Create a draft shipment (optionally with initial parcels)",
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShipmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Draft created",
+            "headers" : {
+              "Location" : {
+                "description" : "URI of the new shipment",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Business rule violated (e.g. parcel too heavy)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/shipments/{shipmentId}/tracking-events" : {
+      "post" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Record a courier / hub scan",
+        "operationId" : "recordScan",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordScanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Scan recorded",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown shipment",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Scan not allowed in current status or out of order",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/shipments/{shipmentId}/parcels" : {
+      "post" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Add a parcel to a draft shipment",
+        "operationId" : "addParcel",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ParcelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Parcel added",
+            "headers" : {
+              "Location" : {
+                "description" : "URI of the shipment",
+                "style" : "simple"
+              }
+            },
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown shipment",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Shipment no longer a draft, parcel limit or weight limit reached",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/shipments/{shipmentId}/cancellation" : {
+      "post" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Cancel a shipment that has not been picked up yet",
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelShipmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Cancelled",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Reason missing",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown shipment",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Already picked up / terminal",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/shipments/{shipmentId}/booking" : {
+      "post" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Book the shipment: price it and request a carrier pickup",
+        "description" : "If the carrier is unavailable the booking still succeeds with carrierBooking.status = PENDING_CONFIRMATION (circuit-breaker fallback).",
+        "operationId" : "book",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Booked",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown shipment",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Not a draft, no parcels, or below minimum chargeable weight",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/quotes" : {
+      "post" : {
+        "tags" : [ "Quotes" ],
+        "summary" : "Get an itemised rate quote (base tariff + fuel + customs surcharges)",
+        "operationId" : "quote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Quote calculated (not persisted)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RateQuoteView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Parcel exceeds the service level's weight limit",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tracking/{trackingNumber}" : {
+      "get" : {
+        "tags" : [ "Public Tracking" ],
+        "summary" : "Track a shipment by its public tracking number",
+        "operationId" : "track",
+        "parameters" : [ {
+          "name" : "trackingNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Tracking status and checkpoint history",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicTrackingView"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown or malformed tracking number",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Rate limit exceeded",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipments/{shipmentId}" : {
+      "get" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Get the full shipment",
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown shipment",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShipmentView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/shipments/{shipmentId}/parcels/{parcelId}" : {
+      "delete" : {
+        "tags" : [ "Shipments" ],
+        "summary" : "Remove a parcel from a draft shipment",
+        "operationId" : "removeParcel",
+        "parameters" : [ {
+          "name" : "shipmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "parcelId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Parcel removed"
+          },
+          "404" : {
+            "description" : "Unknown shipment or parcel",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Shipment is no longer a draft",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "description" : "Authenticated but role not permitted"
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AddressRequest" : {
+        "required" : [ "city", "countryCode", "postalCode", "street" ],
+        "type" : "object",
+        "properties" : {
+          "street" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string",
+            "example" : "Peace Avenue 17"
+          },
+          "city" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string",
+            "example" : "Ulaanbaatar"
+          },
+          "postalCode" : {
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z0-9 -]{3,10}$",
+            "type" : "string",
+            "example" : "14200"
+          },
+          "countryCode" : {
+            "minLength" : 1,
+            "pattern" : "^[A-Z]{2}$",
+            "type" : "string",
+            "example" : "MN"
+          }
+        }
+      },
+      "CreateShipmentRequest" : {
+        "required" : [ "recipient", "sender", "serviceLevel" ],
+        "type" : "object",
+        "properties" : {
+          "sender" : {
+            "$ref" : "#/components/schemas/AddressRequest"
+          },
+          "recipient" : {
+            "$ref" : "#/components/schemas/AddressRequest"
+          },
+          "serviceLevel" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "EXPRESS", "FREIGHT" ]
+          },
+          "parcels" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ParcelRequest"
+            }
+          }
+        }
+      },
+      "ParcelRequest" : {
+        "required" : [ "heightCm", "lengthCm", "weightKg", "widthCm" ],
+        "type" : "object",
+        "properties" : {
+          "weightKg" : {
+            "maximum" : 1000,
+            "exclusiveMaximum" : false,
+            "minimum" : 0.001,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "example" : 4.2
+          },
+          "lengthCm" : {
+            "maximum" : 400,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 40
+          },
+          "widthCm" : {
+            "maximum" : 400,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 30
+          },
+          "heightCm" : {
+            "maximum" : 400,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 20
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string",
+            "example" : "Books"
+          }
+        }
+      },
+      "ProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "title" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detail" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri",
+            "nullable" : true
+          },
+          "properties" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            },
+            "nullable" : true
+          }
+        }
+      },
+      "AddressView" : {
+        "type" : "object",
+        "properties" : {
+          "street" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "postalCode" : {
+            "type" : "string"
+          },
+          "countryCode" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CarrierBookingView" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMED", "PENDING_CONFIRMATION" ]
+          },
+          "carrierCode" : {
+            "type" : "string"
+          },
+          "carrierReference" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MoneyView" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ParcelView" : {
+        "type" : "object",
+        "properties" : {
+          "parcelId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actualWeightKg" : {
+            "type" : "number"
+          },
+          "chargeableWeightKg" : {
+            "type" : "number"
+          },
+          "lengthCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "widthCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "description" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ShipmentView" : {
+        "type" : "object",
+        "properties" : {
+          "shipmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "RETURNED_TO_SENDER", "CANCELLED" ]
+          },
+          "serviceLevel" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "EXPRESS", "FREIGHT" ]
+          },
+          "sender" : {
+            "$ref" : "#/components/schemas/AddressView"
+          },
+          "recipient" : {
+            "$ref" : "#/components/schemas/AddressView"
+          },
+          "parcels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ParcelView"
+            }
+          },
+          "totalChargeableWeightKg" : {
+            "type" : "number"
+          },
+          "bookedPrice" : {
+            "$ref" : "#/components/schemas/MoneyView"
+          },
+          "carrierBooking" : {
+            "$ref" : "#/components/schemas/CarrierBookingView"
+          },
+          "failedDeliveryAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancellationReason" : {
+            "type" : "string"
+          },
+          "trackingHistory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrackingEventView"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TrackingEventView" : {
+        "type" : "object",
+        "properties" : {
+          "scanType" : {
+            "type" : "string",
+            "enum" : [ "PICKED_UP", "HUB_ARRIVAL", "HUB_DEPARTURE", "OUT_FOR_DELIVERY", "DELIVERY_FAILED", "DELIVERED" ]
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RecordScanRequest" : {
+        "required" : [ "location", "scanType" ],
+        "type" : "object",
+        "properties" : {
+          "scanType" : {
+            "type" : "string",
+            "enum" : [ "PICKED_UP", "HUB_ARRIVAL", "HUB_DEPARTURE", "OUT_FOR_DELIVERY", "DELIVERY_FAILED", "DELIVERED" ]
+          },
+          "location" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string",
+            "example" : "Ulaanbaatar Central Hub"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "description" : "Scan time (UTC). Defaults to server time when omitted.",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CancelShipmentRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 250,
+            "minLength" : 0,
+            "type" : "string",
+            "example" : "Customer changed their mind"
+          }
+        }
+      },
+      "QuoteRequest" : {
+        "required" : [ "destinationCountry", "originCountry", "parcels", "serviceLevel" ],
+        "type" : "object",
+        "properties" : {
+          "serviceLevel" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "EXPRESS", "FREIGHT" ]
+          },
+          "originCountry" : {
+            "pattern" : "^[A-Z]{2}$",
+            "type" : "string",
+            "example" : "MN"
+          },
+          "destinationCountry" : {
+            "pattern" : "^[A-Z]{2}$",
+            "type" : "string",
+            "example" : "CN"
+          },
+          "parcels" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ParcelRequest"
+            }
+          }
+        }
+      },
+      "PriceLineView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "number"
+          }
+        }
+      },
+      "RateQuoteView" : {
+        "type" : "object",
+        "properties" : {
+          "serviceLevel" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "EXPRESS", "FREIGHT" ]
+          },
+          "chargeableWeightKg" : {
+            "type" : "number"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PriceLineView"
+            }
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PublicTrackingView" : {
+        "type" : "object",
+        "properties" : {
+          "trackingNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "RETURNED_TO_SENDER", "CANCELLED" ]
+          },
+          "serviceLevel" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "EXPRESS", "FREIGHT" ]
+          },
+          "destinationCity" : {
+            "type" : "string"
+          },
+          "destinationCountry" : {
+            "type" : "string"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrackingEventView"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "basicAuth" : {
+        "type" : "http",
+        "description" : "Demo users: shipper / hub-operator / ops",
+        "scheme" : "basic"
+      }
+    }
+  }
+}

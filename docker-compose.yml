@@ -1,0 +1,38 @@
+# Local production-like stack: Shipment Service + its private PostgreSQL database (database-per-context, ADR-0002).
+#   docker compose up --build
+#   Swagger UI: http://localhost:8080/swagger-ui.html
+services:
+  shipment-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shipments
+      POSTGRES_USER: shipment_service
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+    volumes:
+      - shipment-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shipment_service -d shipments"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # no published port: only the shipment service may reach its database
+
+  shipment-service:
+    build:
+      context: .
+      args:
+        SKIP_TESTS: "true"
+    depends_on:
+      shipment-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://shipment-db:5432/shipments
+      DB_USER: shipment_service
+      DB_PASSWORD: ${DB_PASSWORD:-change-me}
+      # LOGISTICS_CARRIERSIMULATION_FAILURERATE: "1.0"   # uncomment to demo the circuit breaker
+    ports:
+      - "8080:8080"
+
+volumes:
+  shipment-db-data:

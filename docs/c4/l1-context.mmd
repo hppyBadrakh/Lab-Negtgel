@@ -1,0 +1,29 @@
+```mermaid
+%% C4 Level 1 - System Context: Smart Logistics & Parcel Freight (Shipment Management)
+graph TB
+    Shipper["<b>Shipper</b><br/>[Person]<br/>E-commerce merchant / SME / individual.<br/>Creates, books, cancels shipments."]
+    Recipient["<b>Recipient</b><br/>[Person]<br/>Tracks incoming parcels anonymously."]
+    HubOp["<b>Hub Operator / Courier</b><br/>[Person]<br/>Scans parcels with handheld scanners."]
+    Ops["<b>Operations Staff</b><br/>[Person]<br/>Monitors health, circuit breakers, metrics."]
+
+    System["<b>Smart Logistics Platform</b><br/>[Software System]<br/>Shipment lifecycle, rating, booking,<br/>carrier pickup, tracking."]
+
+    Carrier["<b>Line-haul Carrier API (MNX)</b><br/>[External System]<br/>Third-party pickup & long-haul transport.<br/>Unreliable at peak."]
+    Notify["<b>SMS / E-mail Provider</b><br/>[External System]<br/>Delivers customer notifications."]
+    IdP["<b>Identity Provider</b><br/>[External System - planned]<br/>OIDC login for shippers & staff."]
+
+    Shipper -->|"Books & manages shipments<br/>[HTTPS / JSON]"| System
+    Recipient -->|"Tracks by tracking number<br/>[HTTPS / JSON, anonymous, rate-limited]"| System
+    HubOp -->|"Records scans<br/>[HTTPS / JSON]"| System
+    Ops -->|"Reads health & metrics<br/>[HTTPS, Actuator]"| System
+    System -->|"Requests pickups<br/>[HTTPS / JSON, circuit-breaker protected]"| Carrier
+    System -->|"Sends notifications<br/>[async]"| Notify
+    System -.->|"Validates tokens<br/>[OIDC - planned]"| IdP
+
+    classDef person fill:#08427B,color:#fff,stroke:#052E56
+    classDef system fill:#1168BD,color:#fff,stroke:#0B4884
+    classDef external fill:#999999,color:#fff,stroke:#6B6B6B
+    class Shipper,Recipient,HubOp,Ops person
+    class System system
+    class Carrier,Notify,IdP external
+```
