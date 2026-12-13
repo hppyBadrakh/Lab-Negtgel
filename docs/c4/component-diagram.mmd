@@ -1,0 +1,22 @@
+```mermaid
+graph TD
+    Client["Client Web / Mobile Application"] -->|"HTTPS / JSON"| Controller["[Domain]RestController"]
+    Controller -->|"[action]Command"| Service["[Domain]ApplicationService"]
+    
+    subgraph "Domain Layer (Pure Java 21 - Hexagonal Core)"
+        Service --> Aggregate["[Domain]AggregateRoot"]
+        Service --> PortOut["[Domain]RepositoryPort (Outbound Port)"]
+        Service --> EventPort["[Domain]EventPublisherPort"]
+    end
+    
+    subgraph "Infrastructure Layer (Secondary Adapters)"
+        PortOut -.->|Implements| DBAdapter["PostgresRepositoryAdapter"]
+        DBAdapter --> Database[("PostgreSQL Database")]
+        
+        EventPort -.->|Implements| EventBus["AsyncEventMulticaster"]
+        EventBus --> Listener["AuditNotificationListener"]
+    end
+
+    style Aggregate fill:#EFF6FF,stroke:#2563EB,stroke-width:2px;
+    style Database fill:#F0FDF4,stroke:#16A34A,stroke-width:2px;
+```

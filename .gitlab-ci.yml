@@ -1,0 +1,40 @@
+# .gitlab-ci.yml - Automated Verification for Individual Architectural Spike
+image: eclipse-temurin:21-jdk-jammy
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  key: maven-spike-deps
+  paths:
+    - .m2/repository
+    - target/
+
+stages:
+  - build
+  - test
+  - verify-architecture
+
+compile_and_build:
+  stage: build
+  script:
+    - chmod +x ./mvnw || true
+    - ./mvnw compile --batch-mode
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH =~ /^spike\/.*/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+run_tests:
+  stage: test
+  script:
+    - ./mvnw test --batch-mode
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/*.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH =~ /^spike\/.*/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
