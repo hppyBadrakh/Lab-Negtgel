@@ -1,8 +1,8 @@
 # arc42 Architecture Documentation: Smart Logistics & Parcel Freight - Shipment Management
 
 > **Course:** ICSI304 - Software Architecture & Design (Winter 2026/2027)
-> **Author / Student Name:** [Your Name]
-> **Student ID:** [Your Student ID]
+> **Author / Student Name:** Khurel-Ochir Badrakh
+> **Student ID:** 24b1num2302
 > **Assigned Domain:** Smart Logistics & Parcel Freight
 
 ---
