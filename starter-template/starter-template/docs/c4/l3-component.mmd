@@ -1,0 +1,60 @@
+```mermaid
+%% C4 Level 3 - Components of the Shipment Service (hexagonal / ports & adapters).
+%% Package prefix: com.architecture.capstone
+graph LR
+    Client["HTTP client"]
+
+    subgraph inbound["Primary adapters - infrastructure.presentation"]
+        ShipCtl["ShipmentRestController<br/>/api/v1/shipments/**"]
+        QuoteCtl["QuoteRestController<br/>/api/v1/quotes"]
+        TrackCtl["PublicTrackingController<br/>/api/v1/tracking/{tn}<br/>@RateLimiter publicTracking"]
+        Advice["GlobalExceptionHandler<br/>RFC 9457 ProblemDetail"]
+        Sec["SecurityConfiguration<br/>roles SHIPPER / HUB_OPERATOR / OPS"]
+    end
+
+    subgraph app["Application layer - application (framework-free)"]
+        InPorts["Inbound ports<br/>ManageShipmentUseCase<br/>TrackShipmentUseCase<br/>QuoteRateUseCase"]
+        ShipSvc["ShipmentApplicationService"]
+        QuoteSvc["QuoteApplicationService"]
+        Mapper["ShipmentMapper (DTO mapper)"]
+    end
+
+    subgraph domain["Domain layer - domain (pure Java 21)"]
+        Agg["Shipment<br/>Aggregate Root + Builder"]
+        VOs["Value Objects (records)<br/>Weight, Dimensions, Address, Money,<br/>TrackingNumber, Parcel, CarrierBooking"]
+        Events["ShipmentEvent (sealed)<br/>7 event records"]
+        Pricing["PricingStrategyFactory<br/>Strategy: Standard/Express/Freight<br/>Decorator: Fuel, CrossBorder"]
+        OutPorts["Outbound ports<br/>ShipmentRepositoryPort<br/>CarrierGatewayPort<br/>DomainEventPublisherPort"]
+    end
+
+    subgraph outbound["Secondary adapters - infrastructure.*"]
+        JpaAdapter["JpaShipmentRepositoryAdapter<br/>+ ShipmentPersistenceMapper<br/>+ ShipmentJpaEntity (@Version)"]
+        CarrierAdapter["CarrierGatewayAdapter<br/>GoF Adapter + ACL<br/>@CircuitBreaker carrierGateway"]
+        CarrierClient["SimulatedExternalCarrierApiClient"]
+        Publisher["SpringDomainEventPublisherAdapter"]
+        Listeners["ShipmentEventListeners (@Async)<br/>+ AuditTrail"]
+    end
+
+    DB[("PostgreSQL / H2")]
+    ExtCarrier["Carrier API"]
+
+    Client --> Sec --> ShipCtl & QuoteCtl & TrackCtl
+    ShipCtl & TrackCtl & QuoteCtl --> InPorts
+    InPorts -. implemented by .-> ShipSvc & QuoteSvc
+    ShipSvc --> Agg
+    ShipSvc --> Pricing
+    QuoteSvc --> Pricing
+    ShipSvc --> OutPorts
+    ShipSvc --> Mapper
+    Agg --> VOs
+    Agg --> Events
+    JpaAdapter -. implements .-> OutPorts
+    CarrierAdapter -. implements .-> OutPorts
+    Publisher -. implements .-> OutPorts
+    JpaAdapter --> DB
+    CarrierAdapter --> CarrierClient --> ExtCarrier
+    Publisher --> Listeners
+
+    style Agg fill:#EFF6FF,stroke:#2563EB,stroke-width:2px
+    style DB fill:#F0FDF4,stroke:#16A34A,stroke-width:2px
+```

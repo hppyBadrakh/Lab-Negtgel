@@ -1,0 +1,5 @@
+# Normalise line endings so Linux CI and Windows laptops produce identical files
+* text=auto eol=lf
+mvnw text eol=lf
+*.cmd text eol=crlf
+*.jar binary

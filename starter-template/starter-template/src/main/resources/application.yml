@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: smart-logistics-shipment-service
+  main:
+    banner-mode: console
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # schema is owned by Flyway migrations, never by Hibernate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  task:
+    execution:
+      thread-name-prefix: domain-events-
+      pool:
+        core-size: 2
+        max-size: 4
+        queue-capacity: 500
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers,ratelimiters
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+
+springdoc:
+  api-docs:
+    version: openapi_3_0
+  swagger-ui:
+    path: /swagger-ui.html
+
+logistics:
+  security:   # demo credentials - override via environment variables outside your laptop
+    shipper-password: ${SHIPPER_PASSWORD:shipper-dev}
+    operator-password: ${OPERATOR_PASSWORD:operator-dev}
+    ops-password: ${OPS_PASSWORD:ops-dev}
+  pricing:
+    currency: MNT
+    fuel-surcharge-percent: 12.5
+    cross-border-fee: 25000
+  carrier-simulation:
+    failure-rate: 0.0     # set to 1.0 to simulate a full carrier outage (circuit breaker demo)
+    latency-ms: 50
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      carrierGateway:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 2s
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.architecture.capstone.infrastructure.carrier.CarrierApiException
+  ratelimiter:
+    instances:
+      publicTracking:
+        register-health-indicator: true
+        limit-for-period: 20
+        limit-refresh-period: 1s
+        timeout-duration: 0
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shipments}
+    username: ${DB_USER:shipment_service}
+    password: ${DB_PASSWORD:change-me}

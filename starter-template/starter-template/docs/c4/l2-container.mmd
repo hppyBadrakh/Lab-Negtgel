@@ -1,0 +1,41 @@
+```mermaid
+%% C4 Level 2 - Containers. Solid = implemented in this repository; dashed = planned / out of scope of the spike.
+graph TB
+    Shipper["Shipper<br/>[Person]"]
+    Recipient["Recipient<br/>[Person]"]
+    HubOp["Hub Operator<br/>[Person]"]
+
+    subgraph platform["Smart Logistics Platform [Software System boundary]"]
+        Gateway["<b>API Gateway / Ingress</b><br/>[Container: NGINX / cloud LB - planned]<br/>TLS termination, OIDC token check, coarse rate limits"]
+        ShipmentSvc["<b>Shipment Service</b><br/>[Container: Java 21, Spring Boot 3.5, Docker - Port 8080]<br/>Core domain: shipment lifecycle, rating, booking, tracking.<br/>Hexagonal; Resilience4j; OpenAPI 3.0"]
+        ShipmentDB[("<b>Shipment DB</b><br/>[Container: PostgreSQL 16]<br/>Private schema owned by Shipment Service.<br/>Flyway migrations")]
+        EventBus["<b>Domain Event Multicaster</b><br/>[In-process: Spring ApplicationEvents + @Async pool 'domain-events-*']<br/>Planned: Kafka topic shipment-events"]
+        NotifyWorker["<b>Notification Worker</b><br/>[Component today: @Async listener]<br/>Formats customer messages"]
+        AuditWorker["<b>Audit Listener</b><br/>[Component today: bounded in-memory audit trail]"]
+        Billing["<b>Billing Service</b><br/>[Container - planned]"]
+    end
+
+    Carrier["Line-haul Carrier API<br/>[External System]"]
+    SMS["SMS / E-mail Provider<br/>[External System]"]
+
+    Shipper -->|"HTTPS / JSON"| Gateway
+    Recipient -->|"HTTPS / JSON (anonymous)"| Gateway
+    HubOp -->|"HTTPS / JSON"| Gateway
+    Gateway -->|"REST /api/v1/* (HTTP Basic in spike)"| ShipmentSvc
+    ShipmentSvc -->|"JDBC (private network only)"| ShipmentDB
+    ShipmentSvc -->|"HTTPS / JSON via ACL + Circuit Breaker"| Carrier
+    ShipmentSvc -->|"publish DomainEvent (async side-channel)"| EventBus
+    EventBus -->|"ShipmentEvent"| NotifyWorker
+    EventBus -->|"ShipmentEvent"| AuditWorker
+    EventBus -.->|"ShipmentBooked / Cancelled"| Billing
+    NotifyWorker -.->|"HTTPS"| SMS
+
+    classDef impl fill:#1168BD,color:#fff,stroke:#0B4884
+    classDef planned fill:#ffffff,color:#333,stroke:#999,stroke-dasharray: 5 5
+    classDef ext fill:#999999,color:#fff
+    classDef person fill:#08427B,color:#fff
+    class ShipmentSvc,ShipmentDB,EventBus,NotifyWorker,AuditWorker impl
+    class Gateway,Billing planned
+    class Carrier,SMS ext
+    class Shipper,Recipient,HubOp person
+```
