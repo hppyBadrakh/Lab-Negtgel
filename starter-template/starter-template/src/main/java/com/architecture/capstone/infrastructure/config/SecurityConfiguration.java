@@ -46,6 +46,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/tracking/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/quotes").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/").permitAll() // redirects to Swagger UI
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
                         .requestMatchers("/actuator/**").hasRole("OPS")

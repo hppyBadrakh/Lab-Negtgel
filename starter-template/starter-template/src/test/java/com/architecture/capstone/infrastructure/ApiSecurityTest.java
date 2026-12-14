@@ -28,6 +28,9 @@ class ApiSecurityTest {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
+        // The bare host sends browsers to the API docs (anonymous or logged in), never a 403 page.
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/").with(httpBasic("shipper", "shipper-dev"))).andExpect(status().is3xxRedirection());
     }
 
     @Test
