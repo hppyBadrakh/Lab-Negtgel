@@ -23,6 +23,9 @@ mvn clean verify         # otherwise
 
 Build outputs (`target/`) are not committed.
 
+The capstone is built and tested on every push by GitHub Actions: [`.github/workflows/capstone-ci.yml`](.github/workflows/capstone-ci.yml)
+(tests, ArchUnit, OpenAPI contract drift check, Docker image build and smoke test).
+
 ## History
 The Git history of the Lab4 (`m3-creational`), Lab 5-12 (`m8-architecture-doc`) and capstone
 (`spike/smart-logistics-parcel-freight`) projects was imported with `git subtree`, so their original commits are kept

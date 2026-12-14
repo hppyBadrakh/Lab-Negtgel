@@ -1,0 +1,78 @@
+# CI for the ICSI304 self-study capstone (Smart Logistics & Parcel Freight).
+# Mirrors the handout's pipeline: build & test -> ArchUnit fitness -> OpenAPI contract drift -> Docker image.
+name: Capstone CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "starter-template/starter-template/**"
+      - ".github/workflows/capstone-ci.yml"
+  pull_request:
+    paths:
+      - "starter-template/starter-template/**"
+      - ".github/workflows/capstone-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: starter-template/starter-template
+
+jobs:
+  verify:
+    name: Build, test & architecture fitness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: starter-template/starter-template/pom.xml
+
+      - name: Build and run all tests (domain unit, MockMvc contract, resilience, security, ArchUnit)
+        run: |
+          chmod +x mvnw
+          ./mvnw --batch-mode --no-transfer-progress verify
+
+      - name: Architecture fitness functions (ArchUnit)
+        run: ./mvnw --batch-mode --no-transfer-progress surefire:test -Dtest=ArchitectureFitnessTest -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: OpenAPI contract drift check
+        run: |
+          git diff --exit-code -- docs/openapi/contract.json \
+            || (echo "::error::docs/openapi/contract.json is stale - run ./mvnw verify and commit it" && exit 1)
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: starter-template/starter-template/target/surefire-reports/
+          retention-days: 7
+
+  docker:
+    name: Docker image build & smoke test
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (tests already ran in the verify job)
+        run: docker build --build-arg SKIP_TESTS=true -t smart-logistics-shipment:${{ github.sha }} .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 8080:8080 smart-logistics-shipment:${{ github.sha }}
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q '"UP"'; then echo "healthy after ${i}s"; break; fi
+            sleep 1
+          done
+          curl -fs http://localhost:8080/actuator/health
+          test "$(docker exec smoke id -u)" = "1001"
+          docker rm -f smoke
