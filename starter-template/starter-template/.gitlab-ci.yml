@@ -1,4 +1,5 @@
-# .gitlab-ci.yml - Smart Logistics & Parcel Freight capstone
+# .gitlab-ci.yml - NOT USED: kept only because the ICSI304 handout lists it in the repository structure.
+# The pipeline that actually runs is GitHub Actions: .github/workflows/capstone-ci.yml in the Lab-Negtgel repository.
 # Pipeline: build -> test (domain + MockMvc + contract drift) -> verify-architecture (ArchUnit) -> package (Docker)
 image: eclipse-temurin:21-jdk-jammy
 

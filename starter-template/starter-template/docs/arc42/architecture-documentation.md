@@ -52,7 +52,7 @@
 |---|---|
 | Java 21, Spring Boot 3.x, Maven, Resilience4j, springdoc, ArchUnit (course mandate) | Technology stack fixed; Spring Boot 3.5.16 chosen (supports JDK 21 and 25) |
 | Hexagonal style with a pure domain (course mandate) | Separate persistence model + mapping ([ADR-0001](../adr/0001-architectural-style.md)) |
-| GitLab CI, Docker multi-stage build (course mandate) | `.gitlab-ci.yml`, `Dockerfile` |
+| CI pipeline, Docker multi-stage build (course mandate) | GitHub Actions `capstone-ci.yml` (`.gitlab-ci.yml` kept as the handout's reference file, not run), `Dockerfile` |
 | One developer, 6 weeks | Modular monolith instead of microservices; external systems simulated |
 | Must run on a student laptop without Docker | H2 default profile; PostgreSQL via `postgres` profile / `docker compose` |
 
@@ -104,7 +104,7 @@ graph TD
 | Data coupling, lost updates | **Database per context**, Flyway, separate persistence model, **optimistic locking** | [ADR-0002](../adr/0002-data-isolation.md) |
 | Side effects slow down requests | **Async event side-channel** (GoF Observer via Spring events + `@Async`) | `infrastructure.messaging` |
 | Anonymous abuse, privacy | **Rate limiter**, PII-minimised projection, role-based authorisation | [security-threat-model.md](../security-threat-model.md) |
-| Reproducible delivery | Multi-stage Docker image (non-root), GitLab pipeline with tests, ArchUnit stage and OpenAPI drift check | `Dockerfile`, `.gitlab-ci.yml` |
+| Reproducible delivery | Multi-stage Docker image (non-root), GitHub Actions pipeline with tests, ArchUnit stage, OpenAPI drift check and image build | `Dockerfile`, `capstone-ci.yml` |
 
 ---
 
@@ -255,7 +255,7 @@ graph TD
         Container -->|"JDBC:5432 (internal network only)"| Postgres[("shipment-db<br/>postgres:16-alpine<br/>volume shipment-db-data")]
     end
     Container -->|"HTTPS"| Carrier["Carrier API (external)"]
-    CI["GitLab CI: compile -> verify -> ArchUnit -> docker build/push"] -->|"image :sha"| Registry["GitLab Container Registry"]
+    CI["GitHub Actions: verify -> ArchUnit -> drift check -> docker build"] -->|"image :sha (push planned)"| Registry["Container registry (e.g. GHCR)"]
     Registry -->|"pull"| Container
 ```
 
@@ -263,7 +263,7 @@ graph TD
 |---|---|---|---|
 | Developer laptop | `./mvnw spring-boot:run` | H2 in-memory (Flyway) | zero setup |
 | Local prod-like | `docker compose up --build` | PostgreSQL 16, private network | `SPRING_PROFILES_ACTIVE=postgres` |
-| CI | GitLab runner, `eclipse-temurin:21-jdk` | H2 | tests, ArchUnit, OpenAPI drift check, image on `main` |
+| CI | GitHub Actions `ubuntu-latest`, Temurin JDK 21 | H2 | tests, ArchUnit, OpenAPI drift check, Docker image build |
 
 The image is built in **two stages**: Maven + JDK build and test, then a JRE-only runtime with extracted jar layers
 (dependencies are cached separately from application classes) running as a **non-root** user with
